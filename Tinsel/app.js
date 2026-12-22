@@ -1611,13 +1611,22 @@ function renderMulti(key){
 document.querySelectorAll(".multi-select").forEach(root=>{
   const key=root.dataset.multi;
   const toggle=root.querySelector(".multi-toggle"),menu=root.querySelector(".multi-menu");
-  toggle.addEventListener("click",e=>{e.stopPropagation();const open=menu.hidden;closeMenus();menu.hidden=!open;toggle.setAttribute("aria-expanded",String(open));if(open)renderMulti(key);});
+  toggle.addEventListener("click",e=>{e.stopPropagation();const open=menu.hidden;closeMenus();menu.hidden=!open;toggle.setAttribute("aria-expanded",String(open));if(open){renderMulti(key);placeMenu(menu,toggle);}});
   menu.addEventListener("click",e=>e.stopPropagation());
   root.querySelectorAll(".multi-mode").forEach(b=>b.addEventListener("click",()=>{multiMode[key]=b.dataset.mode;renderMulti(key);updatePreview();}));
   const none=root.querySelector(".multi-none");
   if(none) none.addEventListener("click",()=>{setMulti(key,[]);$("#"+multiSelectId[key]).dispatchEvent(new Event("change",{bubbles:true}));});
 });
-function closeMenus(){document.querySelectorAll(".multi-menu").forEach(m=>{m.hidden=true;});const pm=$("#presetMenu");if(pm)pm.hidden=true;const bm=$("#banMenu");if(bm)bm.hidden=true;document.querySelectorAll(".multi-toggle").forEach(t=>t.setAttribute("aria-expanded","false"));}
+/* 아래 자리가 모자라면 위로 펼치고, 어느 쪽이든 화면 안에서 스크롤되게 높이를 줄인다 */
+function placeMenu(menu,anchor){
+  menu.style.marginTop="";menu.style.maxHeight="";
+  const r=menu.getBoundingClientRect(),a=anchor.getBoundingClientRect(),below=innerHeight-12-r.top,above=a.top-16;
+  if(r.height<=below)return;
+  const up=above>below,h=Math.min(r.height,Math.max(up?above:below,120));
+  menu.style.maxHeight=h+"px";
+  if(up)menu.style.marginTop=(a.top-4-h-r.top)+"px";
+}
+function closeMenus(){$("#searchPanel").hidden=true;document.querySelectorAll(".multi-menu").forEach(m=>{m.hidden=true;});const pm=$("#presetMenu");if(pm)pm.hidden=true;const bm=$("#banMenu");if(bm)bm.hidden=true;document.querySelectorAll(".multi-toggle").forEach(t=>t.setAttribute("aria-expanded","false"));}
 document.addEventListener("click",closeMenus);
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMenus();});
 
@@ -1648,6 +1657,7 @@ function openBanMenu(slot){
     cb.addEventListener("change",()=>{if(cb.checked)bans.delete(it.id);else bans.add(it.id);lab.classList.toggle("banned",!cb.checked);lab.classList.toggle("on",cb.checked);saveBans();populateSlots();renderBanList();});
     lab.append(cb,sp);list.appendChild(lab);
   }
+  placeMenu(menu,f);
 }
 function itemName(id){
   for(const ed of Object.values(EDITIONS)){for(const p of ed.periods)for(const sl of Object.values(p.slots||{}))for(const it of sl)if(it.id===id)return label(it.t,{editionId:ed.id,itemId:id});}
@@ -1792,6 +1802,7 @@ function renderSearchPanel(q){
   if(!res.length){
     tabs.hidden=true;
     renderElsewhere(q,list);
+    placeMenu(panel,$("#slotSearch"));
     return;
   }
   tabs.hidden=false;
@@ -1815,6 +1826,7 @@ function renderSearchPanel(q){
     row.addEventListener("click",()=>pickSearchResult(r.target,r.it.id));
     list.appendChild(row);
   }
+  placeMenu(panel,$("#slotSearch"));
 }
 function searchElsewhere(q){
   /* 현재 조건에 없는 항목을 컬렉션 전체에서 찾는다 — 어느 분장에 있는지. */
@@ -1873,7 +1885,7 @@ $("#slotSearch").addEventListener("input",applySlotSearch);
 $("#slotSearchClear").addEventListener("click",()=>{
   $("#slotSearch").value="";applySlotSearch();$("#slotSearch").focus();
 });
-$("#slotSearch").addEventListener("focus",()=>{if($("#slotSearch").value.trim())renderSearchPanel($("#slotSearch").value.trim())});
+$("#slotSearch").addEventListener("focus",()=>{closeMenus();if($("#slotSearch").value.trim())renderSearchPanel($("#slotSearch").value.trim())});
 $("#slotSearch").addEventListener("keydown",e=>{if(e.key==="Escape"){$("#searchPanel").hidden=true}});
 /* 패널 안 클릭은 바깥으로 전파하지 않는다 — 탭 클릭으로 재렌더된 버튼은 closest() 가 못 찾는다 */
 document.querySelector(".slot-search").addEventListener("click",e=>e.stopPropagation());

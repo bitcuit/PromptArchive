@@ -74,16 +74,24 @@ for (const source of TN_MIX_PERIODS) {
 
 for (const period of tnBasePeriods) {
   for (const [slot, rows] of Object.entries(period.slots || {})) {
-    const kept = [], bySignature = new Map();
+    const kept = [], bySignature = new Map(), byName = new Map();
     for (const row of rows) {
       const signature = tnItemSignature(row);
-      const previous = bySignature.get(signature);
+      /* 소품 · 장신구는 이름과 노출 단계가 같으면 문구가 조금 달라도 한 항목. 한쪽이 남녀 공용이면 합친 항목도 공용 */
+      const name = slot === 'garment' || !row.k ? '' : row.k + '|' + JSON.stringify(row.x ?? '');
+      let previous = bySignature.get(signature);
+      const named = name && byName.get(name);
+      if (!previous && named && (named.g === row.g || !named.g || !row.g)) {
+        previous = named;
+        if (!row.g) delete previous.g;
+      }
       if (previous) {
         if (row.blend) previous.blend = true;
         TN_ITEM_ALIASES[row.id] = previous.id;
       }
       else {
         bySignature.set(signature, row);
+        if (name && !byName.has(name)) byName.set(name, row);
         kept.push(row);
       }
     }
