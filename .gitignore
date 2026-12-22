@@ -5,6 +5,11 @@
 *.PNG
 *.JPG
 *.JPEG
+# Tinsel screen artwork (used by the page itself)
+!Tinsel/img/calendar-embroidery.png
+!Tinsel/img/paper-grain.png
+!Tinsel/img/tinsel-wordmark.png
+Tinsel/img/src/
 
 # Operating system files
 .DS_Store
